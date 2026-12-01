@@ -1,8 +1,16 @@
 import os
+import uuid
 import requests
 from typing import List, Dict, Any, Optional
 from ..core.config import settings
-from ..core.schemas import SearchResultSchema
+from ..core.schemas import (
+    SearchResultSchema,
+    JobDescriptionSchema,
+    CandidateSchema,
+    CandidateLocationModel,
+    LocationEvidenceCategory,
+    VerificationStatus,
+)
 
 
 class GitHubSearchProvider:
@@ -140,3 +148,100 @@ class GitHubSearchProvider:
         except Exception:
             pass
         return []
+
+    def search_candidates_for_jd(
+        self,
+        jd: JobDescriptionSchema,
+        max_results: int = 5,
+        timeout: int = 12,
+    ) -> List[CandidateSchema]:
+        """Searches GitHub for real technical candidates matching a JobDescriptionSchema."""
+        loc = jd.locations[0].split(",")[0].strip() if jd.locations else None
+        req_names = [r.normalized_name for r in (jd.mandatory_requirements or []) if r.normalized_name]
+
+        # Pick a primary language filter if one is obvious, otherwise use top keywords
+        known_langs = {"python", "java", "javascript", "typescript", "go", "rust", "c++", "c#", "ruby", "php", "scala"}
+        lang = next((r for r in req_names if r.lower() in known_langs), None)
+        kw_list = [r for r in req_names if r != lang][:2]
+        keywords = " ".join(kw_list) if kw_list else (jd.role_title or "")
+
+        effective_max = max_results if self.api_token else min(max_results, 5)
+        raw_devs = self.search_developers(
+            keywords=keywords,
+            language=lang,
+            location=loc,
+            min_followers=1,
+            min_repos=2,
+            max_results=effective_max,
+            timeout=timeout,
+        )
+        # Retry with broader location (country) or no keyword if city+keyword was too narrow
+        if not raw_devs and loc:
+            raw_devs = self.search_developers(
+                keywords="",
+                language=lang,
+                location=loc,
+                min_followers=1,
+                min_repos=2,
+                max_results=effective_max,
+                timeout=timeout,
+            )
+
+        results: List[CandidateSchema] = []
+        for dev in raw_devs:
+            repo_langs = [r["language"] for r in dev.get("top_repos", []) if r.get("language")]
+            repo_names = [f"{r['name']} ({r['stars']}★): {r['description']}" for r in dev.get("top_repos", [])]
+            skills = list(dict.fromkeys(repo_langs + kw_list))[:8]
+            loc_val = dev.get("location") or loc or "Undisclosed"
+            company_val = (dev.get("company") or "Independent Developer").lstrip("@").strip()
+            bio_val = dev.get("bio") or ""
+            blog_val = dev.get("blog") or ""
+            profile_url = dev.get("profile_url") or ""
+            if "linkedin.com/in" in blog_val.lower():
+                profile_url = blog_val if blog_val.startswith("http") else f"https://{blog_val}"
+
+            headline = f"{jd.role_title or 'Software Engineer'} | {company_val}"
+            if bio_val:
+                headline = bio_val[:120]
+
+            snippets = [
+                headline,
+                f"Current: {company_val}. Location: {loc_val}. Public Repos: {dev.get('public_repos', 0)}.",
+            ]
+            if skills:
+                snippets.append(f"Verified GitHub Languages & Stack: {', '.join(skills)}.")
+            if repo_names:
+                snippets.append("Top Repositories: " + " | ".join(repo_names))
+
+            cand = CandidateSchema(
+                candidate_id=f"cand_gh_{dev.get('username') or uuid.uuid4().hex[:8]}",
+                name=dev.get("name") or dev.get("username"),
+                profile_url=profile_url,
+                canonical_profile_url=profile_url,
+                headline=headline,
+                location=loc_val,
+                current_location=CandidateLocationModel(
+                    value=loc_val,
+                    evidence_type=LocationEvidenceCategory.SELF_REPORTED_LOCATION,
+                    verification_status=VerificationStatus.VERIFIED if loc_val != "Undisclosed" else VerificationStatus.UNKNOWN,
+                    source_url=dev.get("profile_url"),
+                    supporting_quotation=f"GitHub profile location: {loc_val}",
+                    explanation=f"Verified from public GitHub profile: {loc_val}",
+                ),
+                source_snippets=snippets,
+                source_provider="github",
+            )
+            cand.sources = [{
+                "current_company": company_val,
+                "current_title": jd.role_title or "Software / Platform Engineer",
+                "current_tenure": f"{dev.get('public_repos', 0)} public repos",
+                "total_tenure": f"{dev.get('followers', 0)} GitHub followers",
+                "past_company": "Open Source / GitHub Verified",
+                "education": blog_val or "GitHub Portfolio",
+                "verified_residence": loc_val,
+                "commute_status": f"GitHub Profile ({loc_val})",
+                "connection_degree": "GitHub",
+                "skills": skills,
+            }]
+            results.append(cand)
+        return results

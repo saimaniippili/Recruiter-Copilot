@@ -538,8 +538,14 @@ function loadTemplate(key) {
   loadPresetBrief(key);
 }
 
-// Initialize Application Data (Clean Initial State: Empty until user searches)
+// Initialize Application Data (Clean Initial State: Empty until user searches or ?job_id= is provided)
 async function initApplicationData() {
+  const params = new URLSearchParams(window.location.search);
+  const urlJobId = params.get('job_id');
+  if (urlJobId) {
+    await loadJobCandidates(urlJobId, '', '', '');
+    return;
+  }
   allCandidates = [];
   
   // Render clean "Ready to Source" prompt in the results area
@@ -638,16 +644,16 @@ async function startSourcingPipeline() {
     });
 
     const data = await res.json();
-    if (data.success && data.job_id) {
+    if (data.success && data.job_id && (data.candidate_count || 0) > 0) {
       activeJobId = data.job_id;
       await loadJobCandidates(activeJobId, rawJd, parsedTitle, parsedLoc);
     } else {
-      loadFallbackForRole(parsedTitle, parsedLoc, rawJd);
+      renderNoLiveResults(data.error || 'No live candidates matched your criteria. Add PDL_API_KEY in .env for full structured LinkedIn profile sourcing.');
     }
 
   } catch (err) {
     console.error('Sourcing Pipeline Error:', err);
-    loadFallbackForRole(parsedTitle, parsedLoc, rawJd);
+    renderNoLiveResults(`Sourcing pipeline error: ${err.message}`);
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalHtml;
@@ -666,6 +672,25 @@ function loadFallbackForRole(roleTitle, locStr, rawJd) {
   renderCandidates(allCandidates);
 }
 
+function renderNoLiveResults(reasonText) {
+  allCandidates = [];
+  const container = document.getElementById('candidates-grid');
+  if (container) {
+    container.innerHTML = `
+      <div class="surface-card p-10 rounded-xl text-center space-y-3 border border-[#27272A] bg-[#0C0C10] max-w-lg mx-auto my-10">
+        <div class="w-12 h-12 rounded-full bg-[#181822] text-[#F97316] flex items-center justify-center mx-auto border border-[#2E2E3C]">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-sm font-bold text-white">No Live Candidates Returned</h3>
+        <p class="text-xs text-[#A1A1AA] leading-relaxed">${reasonText}</p>
+      </div>
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+  const countText = document.getElementById('results-count-text');
+  if (countText) countText.innerText = '0 live candidates found';
+}
+
 // Load Candidates for a specific Job ID
 async function loadJobCandidates(jobId, rawJdText, roleTitle, locStr) {
   activeJobId = jobId;
@@ -677,15 +702,14 @@ async function loadJobCandidates(jobId, rawJdText, roleTitle, locStr) {
       document.getElementById('header-job-title').innerText = data.job.role_title;
     }
 
-    const highQuality = (data.candidates || []).filter(c => (c.score || 0) >= 70 && c.match_status !== 'LOCATION_MISMATCH');
-    if (highQuality.length >= 2) {
+    if (data.candidates && data.candidates.length > 0) {
       allCandidates = data.candidates;
       renderCandidates(allCandidates);
     } else {
-      loadFallbackForRole(roleTitle, locStr, rawJdText);
+      renderNoLiveResults('The search completed with 0 live candidate matches. Try broadening the location or skills.');
     }
   } catch (e) {
-    loadFallbackForRole(roleTitle, locStr, rawJdText);
+    renderNoLiveResults(`Failed to load candidates: ${e.message}`);
   }
 }
 
@@ -1131,4 +1155,63 @@ function startNewSearch() {
   document.getElementById('header-job-loc').innerHTML = '<span class="text-xs">📍</span><span>Unspecified Location</span>';
   document.getElementById('raw-jd-input').focus();
   initApplicationData();
+}
+
+// ========================================================
+// $0 LINKEDIN IMPORTER & 1-CLICK BOOKMARKLET
+// ========================================================
+function openLinkedInImportModal() {
+  const modal = document.getElementById('linkedin-import-modal');
+  if (!modal) return;
+
+  const bmLink = document.getElementById('copilot-bookmarklet');
+  if (bmLink) {
+    const origin = window.location.origin;
+    const jdEsc = JSON.stringify(document.getElementById('raw-jd-input')?.value?.trim() || '');
+    const code = `(function(){try{var o=${JSON.stringify(origin)};var jd=${jdEsc};var seen={};var list=[];var links=document.querySelectorAll('a[href*="/in/"]');links.forEach(function(a){var u=a.href.split('?')[0].replace(/\\/$/,'');if(!u||seen[u]||u.indexOf('/in/')===-1)return;var card=a.closest('li,div.reusable-search__result-container,div.entity-result')||a.parentElement;var txt=(card?card.innerText:a.innerText)||'';var lines=txt.split('\\n').map(function(s){return s.trim();}).filter(Boolean);if(!lines.length)return;seen[u]=1;list.push({name:lines[0].split('•')[0].trim(),headline:lines[1]||'',location:lines[2]||'',profile_url:u,snippet:lines.slice(0,6).join(' | ')});});if(!list.length){list.push({name:(document.querySelector('h1')||{}).innerText||'LinkedIn Profile',headline:(document.querySelector('.text-body-medium')||{}).innerText||'',location:'',profile_url:location.href.split('?')[0],snippet:(document.body.innerText||'').slice(0,1500)});}fetch(o+'/api/jobs/evaluate-imported',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw_jd:jd,profiles:list})}).then(function(r){return r.json();}).then(function(d){if(d.job_id){window.open(o+'/?job_id='+encodeURIComponent(d.job_id),'_blank');}else{alert('Copilot import failed: '+(d.detail||'Unknown error'));}}).catch(function(e){alert('Could not reach Recruiter Copilot at '+o+': '+e.message);});}catch(err){alert('Bookmarklet error: '+err.message);}})();`;
+    bmLink.href = 'javascript:' + encodeURIComponent(code);
+  }
+
+  modal.classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeLinkedInImportModal() {
+  const modal = document.getElementById('linkedin-import-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function submitLinkedInImport() {
+  const rawText = document.getElementById('linkedin-import-text')?.value?.trim();
+  if (!rawText) {
+    alert('Please paste LinkedIn search results or profile text first.');
+    return;
+  }
+  const rawJd = document.getElementById('raw-jd-input')?.value?.trim() || '';
+  const btn = document.getElementById('btn-submit-import');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerText = 'Evaluating...';
+
+  try {
+    const res = await fetch('/api/jobs/evaluate-imported', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw_jd: rawJd, raw_text: rawText })
+    });
+    const data = await res.json();
+    if (res.ok && data.success && data.job_id) {
+      closeLinkedInImportModal();
+      await loadJobCandidates(data.job_id, rawJd, '', '');
+      showToast(`Evaluated ${data.candidate_count} real LinkedIn profile(s)!`);
+    } else {
+      alert(data.detail || data.error || 'Could not parse any LinkedIn profiles from the pasted text.');
+    }
+  } catch (e) {
+    alert('Import failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+    if (window.lucide) lucide.createIcons();
+  }
 }

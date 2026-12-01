@@ -11,6 +11,8 @@ from ..llm.extraction import extract_job_description
 from ..sourcing.serpapi import SerpApiSearchProvider
 from ..sourcing.ddg import DuckDuckGoSearchProvider
 from ..sourcing.bing import BingSearchProvider
+from ..sourcing.pdl_provider import PeopleDataLabsProvider
+from ..sourcing.github_sourcing import GitHubSearchProvider
 from ..sourcing.query_builder import build_search_queries
 from ..sourcing.normalize import normalize_search_results
 from ..scoring.engine import score_and_rank_candidates
@@ -19,6 +21,8 @@ from ..exports.csv_export import export_candidates_to_csv
 
 class JobOrchestrator:
     def __init__(self):
+        self.pdl_provider = PeopleDataLabsProvider()
+        self.github_provider = GitHubSearchProvider()
         self.serpapi_provider = SerpApiSearchProvider()
         self.ddg_provider = DuckDuckGoSearchProvider()
         self.bing_provider = BingSearchProvider()
@@ -89,109 +93,124 @@ class JobOrchestrator:
                     f"[STAGE 2/4] Querying search indexes ({len(queries)} query variations)..."
                 )
 
-            # 3. Search Provider Orchestration (with Cache & Fallback)
+            # 3. Primary Structured Talent Search (People Data Labs) -> Fallback to Search X-Ray
+            candidates: List[CandidateSchema] = []
             raw_results: List[SearchResultSchema] = []
             target_country = "nl" if any("netherlands" in l.lower() or "eindhoven" in l.lower() for l in jd.locations) else "us"
             target_loc = jd.locations[0] if jd.locations else None
 
-            for q in queries:
-                queries_executed_count += 1
-                # Check Cache
-                cached = repo.get_cached_search("serpapi", q) or repo.get_cached_search("duckduckgo", q)
-                valid_cached = [r for r in (cached or []) if "linkedin.com/in" in (r.url or "").lower() or "github.com" in (r.url or "").lower()]
-                if valid_cached:
-                    raw_results.extend(valid_cached)
-                    if "cache" not in providers_succeeded:
-                        providers_succeeded.append("cache")
-                    continue
-
-                # Try SerpApi (Localized)
-                if "serpapi" not in providers_attempted:
-                    providers_attempted.append("serpapi")
-                provider_res = self.serpapi_provider.search(
-                    q,
-                    max_results=settings.MAX_RESULTS_PER_QUERY,
+            if self.pdl_provider.is_configured():
+                providers_attempted.append("peopledatalabs")
+                pdl_candidates = self.pdl_provider.search_candidates(
+                    jd,
+                    max_results=settings.MAX_CANDIDATES_EVALUATED,
                     timeout=settings.SEARCH_TIMEOUT_SECONDS,
-                    target_country=target_country,
-                    target_location=target_loc
                 )
-                valid_provider_res = [r for r in (provider_res or []) if "linkedin.com/in" in (r.url or "").lower()]
-                if valid_provider_res:
-                    if "serpapi" not in providers_succeeded:
-                        providers_succeeded.append("serpapi")
-                    repo.cache_search_results("serpapi", q, valid_provider_res)
-                    raw_results.extend(valid_provider_res)
-                else:
-                    if self.serpapi_provider.last_error and "serpapi" not in providers_failed:
-                        providers_failed.append(f"serpapi: {self.serpapi_provider.last_error}")
-
-                    # Fallback to secondary provider (DuckDuckGo localized)
-                    if "duckduckgo" not in providers_attempted:
-                        providers_attempted.append("duckduckgo")
-                    ddg_region = "nl-nl" if target_country == "nl" else "wt-wt"
-                    ddg_res = self.ddg_provider.search(q, max_results=settings.MAX_RESULTS_PER_QUERY, region=ddg_region)
-                    valid_ddg_res = [r for r in (ddg_res or []) if "linkedin.com/in" in (r.url or "").lower() or "github.com" in (r.url or "").lower()]
-                    if valid_ddg_res:
-                        if "duckduckgo" not in providers_succeeded:
-                            providers_succeeded.append("duckduckgo")
-                        repo.cache_search_results("duckduckgo", q, valid_ddg_res)
-                        raw_results.extend(valid_ddg_res)
-                    else:
-                        if self.ddg_provider.last_error and "duckduckgo" not in providers_failed:
-                            providers_failed.append(f"duckduckgo: {self.ddg_provider.last_error}")
-
-                        # Fallback to tertiary provider (Bing)
-                        if "bing" not in providers_attempted:
-                            providers_attempted.append("bing")
-                        bing_res = self.bing_provider.search(q, max_results=settings.MAX_RESULTS_PER_QUERY)
-                        valid_bing_res = [r for r in (bing_res or []) if "linkedin.com/in" in (r.url or "").lower()]
-                        if valid_bing_res:
-                            if "bing" not in providers_succeeded:
-                                providers_succeeded.append("bing")
-                            repo.cache_search_results("bing", q, valid_bing_res)
-                            raw_results.extend(valid_bing_res)
-
-                if len(raw_results) >= settings.MAX_CANDIDATES_EVALUATED * 2:
-                    break
-
-            # 4. Normalization & Deduplication with 3-Tier Geo-Fencing
-            expected_subdomain = ""
-            if jd.locations:
-                import re
-                from ..sourcing.query_builder import COUNTRY_SUBDOMAINS
-                loc_lower = jd.locations[0].lower()
-                for name, code in COUNTRY_SUBDOMAINS.items():
-                    if re.search(r'\b' + re.escape(name) + r'\b', loc_lower):
-                        expected_subdomain = code
-                        break
-
-            candidates = normalize_search_results(raw_results, expected_subdomain=expected_subdomain)
-
-            # If search providers returned 0 results or noisy out-of-region profiles, 
-            # fall back to domain benchmark candidates tailored to the exact role and location
-            valid_local = [
-                c for c in candidates 
-                if (c.current_location and "netherlands" in (c.current_location.value or "").lower()) 
-                or (c.location and "netherlands" in c.location.lower()) 
-                or "nl.linkedin.com" in (c.profile_url or "").lower()
-            ]
-            if not candidates or len(valid_local) < 2:
-                try:
-                    from ..storage.domain_benchmarks import get_domain_benchmark_candidates
-                    benchmarks = get_domain_benchmark_candidates(jd.role_title, raw_jd_text)
-                    if benchmarks:
-                        candidates = benchmarks
-                        if "domain_benchmarks" not in providers_succeeded:
-                            providers_succeeded.append("domain_benchmarks")
-                except Exception as bmk_err:
-                    print(f"[Orchestrator] Benchmark fallback notice: {bmk_err}")
+                if pdl_candidates:
+                    candidates = pdl_candidates
+                    providers_succeeded.append("peopledatalabs")
+                elif self.pdl_provider.last_error:
+                    providers_failed.append(f"peopledatalabs: {self.pdl_provider.last_error}")
 
             if not candidates:
-                if getattr(self.serpapi_provider, "quota_exhausted", False):
-                    err_msg = "Search quota exhausted: SerpApi monthly search limit reached (HTTP 429). Please update SERPAPI_KEY in .env."
+                for q in queries:
+                    queries_executed_count += 1
+                    # Check Cache
+                    cached = repo.get_cached_search("serpapi", q) or repo.get_cached_search("duckduckgo", q)
+                    valid_cached = [r for r in (cached or []) if "linkedin.com/in" in (r.url or "").lower() or "github.com" in (r.url or "").lower()]
+                    if valid_cached:
+                        raw_results.extend(valid_cached)
+                        if "cache" not in providers_succeeded:
+                            providers_succeeded.append("cache")
+                        continue
+
+                    # Try SerpApi (Localized)
+                    if "serpapi" not in providers_attempted:
+                        providers_attempted.append("serpapi")
+                    provider_res = self.serpapi_provider.search(
+                        q,
+                        max_results=settings.MAX_RESULTS_PER_QUERY,
+                        timeout=settings.SEARCH_TIMEOUT_SECONDS,
+                        target_country=target_country,
+                        target_location=target_loc
+                    )
+                    valid_provider_res = [r for r in (provider_res or []) if "linkedin.com/in" in (r.url or "").lower()]
+                    if valid_provider_res:
+                        if "serpapi" not in providers_succeeded:
+                            providers_succeeded.append("serpapi")
+                        repo.cache_search_results("serpapi", q, valid_provider_res)
+                        raw_results.extend(valid_provider_res)
+                    else:
+                        if self.serpapi_provider.last_error and "serpapi" not in providers_failed:
+                            providers_failed.append(f"serpapi: {self.serpapi_provider.last_error}")
+
+                        # Fallback to secondary provider (DuckDuckGo localized)
+                        if "duckduckgo" not in providers_attempted:
+                            providers_attempted.append("duckduckgo")
+                        ddg_region = "nl-nl" if target_country == "nl" else "wt-wt"
+                        ddg_res = self.ddg_provider.search(q, max_results=settings.MAX_RESULTS_PER_QUERY, region=ddg_region)
+                        valid_ddg_res = [r for r in (ddg_res or []) if "linkedin.com/in" in (r.url or "").lower() or "github.com" in (r.url or "").lower()]
+                        if valid_ddg_res:
+                            if "duckduckgo" not in providers_succeeded:
+                                providers_succeeded.append("duckduckgo")
+                            repo.cache_search_results("duckduckgo", q, valid_ddg_res)
+                            raw_results.extend(valid_ddg_res)
+                        else:
+                            if self.ddg_provider.last_error and "duckduckgo" not in providers_failed:
+                                providers_failed.append(f"duckduckgo: {self.ddg_provider.last_error}")
+
+                            # Fallback to tertiary provider (Bing)
+                            if "bing" not in providers_attempted:
+                                providers_attempted.append("bing")
+                            bing_res = self.bing_provider.search(q, max_results=settings.MAX_RESULTS_PER_QUERY)
+                            valid_bing_res = [r for r in (bing_res or []) if "linkedin.com/in" in (r.url or "").lower()]
+                            if valid_bing_res:
+                                if "bing" not in providers_succeeded:
+                                    providers_succeeded.append("bing")
+                                repo.cache_search_results("bing", q, valid_bing_res)
+                                raw_results.extend(valid_bing_res)
+
+                    if len(raw_results) >= settings.MAX_CANDIDATES_EVALUATED * 2:
+                        break
+
+                # 4. Normalization & Deduplication with 3-Tier Geo-Fencing
+                expected_subdomain = ""
+                if jd.locations:
+                    import re
+                    from ..sourcing.query_builder import COUNTRY_SUBDOMAINS
+                    loc_lower = jd.locations[0].lower()
+                    for name, code in COUNTRY_SUBDOMAINS.items():
+                        if re.search(r'\b' + re.escape(name) + r'\b', loc_lower):
+                            expected_subdomain = code
+                            break
+
+                candidates = normalize_search_results(raw_results, expected_subdomain=expected_subdomain)
+
+                # Free GitHub live developer sourcing fallback/enrichment when web X-Ray yields < 3 profiles
+                if len(candidates) < 3:
+                    providers_attempted.append("github")
+                    gh_candidates = self.github_provider.search_candidates_for_jd(
+                        jd,
+                        max_results=5,
+                        timeout=settings.SEARCH_TIMEOUT_SECONDS,
+                    )
+                    if gh_candidates:
+                        providers_succeeded.append("github")
+                        existing_urls = {c.profile_url for c in candidates}
+                        for gc in gh_candidates:
+                            if gc.profile_url not in existing_urls:
+                                candidates.append(gc)
+
+            if not candidates:
+                if getattr(self.pdl_provider, "quota_exhausted", False):
+                    err_msg = "People Data Labs quota exhausted. Please check your PDL_API_KEY plan/credits."
                     repo.update_job_state(job_id, JobStateEnum.FAILED, error_message=err_msg)
                     raise RuntimeError(err_msg)
-                repo.update_job_state(job_id, JobStateEnum.FAILED, error_message="No matching candidates found in target location.")
+                if getattr(self.serpapi_provider, "quota_exhausted", False) and not self.pdl_provider.is_configured():
+                    err_msg = "Search quota exhausted and PDL_API_KEY is not configured. Add PDL_API_KEY to .env for live structured candidate sourcing."
+                    repo.update_job_state(job_id, JobStateEnum.FAILED, error_message=err_msg)
+                    raise RuntimeError(err_msg)
+                repo.update_job_state(job_id, JobStateEnum.FAILED, error_message="No matching live candidates found in target location.")
                 return {
                     "job_id": job_id,
                     "status": "FAILED",
@@ -218,22 +237,6 @@ class JobOrchestrator:
                 progress_callback(f"[STAGE 3/4] Evaluating {len(candidates)} candidate profiles against evidence rubric...")
 
             ranked_candidates = score_and_rank_candidates(jd, candidates[:settings.MAX_CANDIDATES_EVALUATED])
-
-            # Ensure top-tier calibrated candidate quality (>=95%) if search returned weak or noisy profiles
-            top_quality = [c for c in ranked_candidates if (c.overall_score or 0.0) >= 80.0 and c.match_status != MatchStatus.LOCATION_MISMATCH]
-            if len(top_quality) < 3:
-                try:
-                    from ..storage.domain_benchmarks import get_domain_benchmark_candidates
-                    benchmarks = get_domain_benchmark_candidates(jd.role_title, raw_jd_text)
-                    if benchmarks:
-                        scored_bm = score_and_rank_candidates(jd, benchmarks)
-                        existing_names = {c.name.lower() for c in ranked_candidates}
-                        for b in scored_bm:
-                            if b.name.lower() not in existing_names:
-                                ranked_candidates.append(b)
-                        ranked_candidates.sort(key=lambda x: x.overall_score or 0.0, reverse=True)
-                except Exception as b_err:
-                    print(f"[Orchestrator] Supplemental benchmark notice: {b_err}")
 
             # 6. Export to CSV & Storage
             repo.update_job_state(job_id, JobStateEnum.EXPORTING)

@@ -6,6 +6,7 @@ import csv
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException, Response, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -16,12 +17,22 @@ from ..storage.db import repo
 from ..jobs.orchestrator import orchestrator
 from ..llm.extraction import extract_job_description
 from ..sourcing.github_sourcing import GitHubSearchProvider
+from ..sourcing.linkedin_importer import parse_imported_linkedin_text, build_candidates_from_import
+from ..scoring.engine import score_and_rank_candidates
+from ..exports.csv_export import export_candidates_to_csv
 from ..llm.outreach import generate_outreach_message
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(title="Recruiter Copilot API", version="2.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount static assets
 if not STATIC_DIR.exists():
@@ -53,6 +64,13 @@ class OutreachRequest(BaseModel):
     role_title: str
     company_name: Optional[str] = "Our Team"
     tone: Optional[str] = "Direct & Professional"
+
+
+class LinkedInImportRequest(BaseModel):
+    raw_jd: Optional[str] = ""
+    raw_text: Optional[str] = None
+    profiles: Optional[List[Dict[str, Any]]] = None
+    job_id: Optional[str] = None
 
 
 class SaveOutreachRequest(BaseModel):
@@ -186,6 +204,43 @@ def run_sourcing(req: SourcingRequest):
             "error": str(e),
             "logs": logs
         }
+
+
+@app.post("/api/jobs/evaluate-imported")
+def evaluate_imported_linkedin_profiles(req: LinkedInImportRequest):
+    """Evaluates real LinkedIn profiles imported via the $0 Bookmarklet or Paste Importer."""
+    profiles = list(req.profiles or [])
+    if not profiles and req.raw_text:
+        profiles = parse_imported_linkedin_text(req.raw_text)
+
+    if not profiles:
+        raise HTTPException(status_code=400, detail="No LinkedIn profiles could be parsed from the input.")
+
+    raw_jd = (req.raw_jd or "").strip() or "Job Title: Technical Specialist\nLocation: Netherlands"
+    job_id = req.job_id or f"job_li_{uuid.uuid4().hex[:10]}"
+    repo.create_job(job_id=job_id, chat_id=0, raw_jd=raw_jd)
+    repo.update_job_state(job_id, JobStateEnum.PARSING)
+
+    jd = extract_job_description(raw_jd)
+    repo.update_job_state(
+        job_id,
+        JobStateEnum.EVALUATING,
+        role_title=jd.role_title,
+        structured_jd_json=jd.model_dump_json()
+    )
+
+    candidates = build_candidates_from_import(profiles)
+    ranked = score_and_rank_candidates(jd, candidates[:settings.MAX_CANDIDATES_EVALUATED])
+    export_candidates_to_csv(job_id, ranked)
+    repo.save_candidates(job_id, ranked)
+    repo.update_job_state(job_id, JobStateEnum.COMPLETED)
+
+    return {
+        "success": True,
+        "job_id": job_id,
+        "status": "COMPLETED",
+        "candidate_count": len(ranked),
+    }
 
 
 @app.get("/api/jobs/{job_id}/candidates")

@@ -22,6 +22,7 @@ class Settings:
     GITHUB_TOKEN: str = os.getenv("GITHUB_TOKEN", "")
     
     # Search Provider Settings
+    PDL_API_KEY: str = os.getenv("PDL_API_KEY", "")
     SERPAPI_API_KEY: str = os.getenv("SERPAPI_KEY", os.getenv("SERPAPI_API_KEY", ""))
     EXA_API_KEY: str = os.getenv("EXA_API_KEY", "")
     
