@@ -9,87 +9,117 @@
   <title>Recruiter Copilot — AI Talent Intelligence</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="/static/styles.css?v=4.0.0">
+  <link rel="stylesheet" href="/static/styles.css?v=6.0.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
-<body class="bg-[#09090B] text-[#EDEDED] font-sans antialiased h-screen flex overflow-hidden">
+<body class="bg-[#24130F] text-[#FFF6EE] font-sans antialiased min-h-screen lg:h-screen flex overflow-x-hidden lg:overflow-hidden relative">
+
+  <!-- Cinematic Desert Sunset Atmospheric Background -->
+  <div id="cinematic-bg" class="cinematic-bg"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden"></div>
 
   <!-- ======================================================== -->
-  <!-- MINIMALIST SIDEBAR                                       -->
+  <!-- LEFT SIDEBAR – NAVIGATION                                -->
   <!-- ======================================================== -->
-  <aside id="sidebar" class="w-[240px] bg-[#09090B] border-r border-[#222226] flex flex-col justify-between shrink-0 transition-all duration-200 z-30 select-none">
-    
-    <div class="p-4 space-y-5 overflow-y-auto">
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-[275px] glass-sidebar flex flex-col justify-between shrink-0 transition-transform duration-300 -translate-x-full lg:translate-x-0 z-40 select-none">
+
+    <div class="p-5 space-y-6 overflow-y-auto">
       <!-- Brand Header -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-7 h-7 rounded-md bg-[#F97316] flex items-center justify-center text-white font-extrabold text-xs tracking-wider shadow-sm shadow-orange-500/20">
-          RC
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl avatar-amber flex items-center justify-center shrink-0">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-[#FFF6EE]"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="font-bold text-xs text-white tracking-tight leading-tight truncate">Recruiter Copilot</h1>
-          <p class="text-[10px] text-[#71717A] tracking-normal truncate">AI Talent Intelligence</p>
+          <h1 class="font-bold text-[15px] text-[#FFF6EE] tracking-tight leading-tight truncate">Recruiter Copilot</h1>
+          <p class="text-[11px] text-[#C6B1A2] tracking-normal truncate">AI Talent Intelligence</p>
         </div>
       </div>
 
-      <!-- New Sourcing Brief CTA -->
-      <button onclick="startNewSearch()" class="w-full flex items-center justify-center gap-2 bg-[#141418] hover:bg-[#1C1C22] text-white border border-[#27272A] hover:border-[#3F3F46] rounded-md py-2 text-xs font-semibold transition shadow-sm">
-        <i data-lucide="plus" class="w-3.5 h-3.5 text-[#F97316]"></i>
-        <span>New Sourcing Brief</span>
-      </button>
+      <!-- Primary Navigation -->
+      <nav class="space-y-1">
+        <button id="nav-sourcing" onclick="setActiveNav('sourcing')" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-semibold nav-item-active text-left">
+          <i data-lucide="home" class="w-4 h-4 text-[#F7C49D] shrink-0"></i>
+          <span>Sourcing</span>
+        </button>
+        <button id="nav-candidates" onclick="setActiveNav('candidates'); document.getElementById('candidates-grid')?.scrollIntoView({behavior:'smooth'});" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium nav-item text-left">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span>Candidates</span>
+        </button>
+        <button id="nav-saved" onclick="setActiveNav('saved'); loadPresetBrief('devops');" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium nav-item text-left">
+          <i data-lucide="bookmark" class="w-4 h-4 shrink-0"></i>
+          <span>Saved Searches</span>
+        </button>
+        <button id="nav-projects" onclick="setActiveNav('projects'); startNewSearch();" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium nav-item text-left">
+          <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+          <span>Projects</span>
+        </button>
+        <button id="nav-analytics" onclick="setActiveNav('analytics'); showToast('Analytics: ' + (allCandidates.length || 0) + ' candidates evaluated in active session.');" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium nav-item text-left">
+          <i data-lucide="bar-chart-2" class="w-4 h-4 shrink-0"></i>
+          <span>Analytics</span>
+        </button>
+      </nav>
 
-      <!-- Recent Sourcing Briefs Section -->
-      <div class="space-y-1.5 pt-1">
-        <span class="text-[10px] uppercase font-bold text-[#71717A] tracking-wider block px-1">Saved Presets</span>
-        <div id="recent-jobs-list" class="space-y-1">
+      <!-- Saved Presets Section -->
+      <div class="space-y-2.5 pt-2 border-t border-[rgba(255,190,140,0.12)]">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] uppercase font-semibold text-[#C6B1A2] tracking-wider">Saved Presets</span>
+          <button onclick="startNewSearch()" class="text-[#F28A32] hover:text-[#F7C49D] p-1 rounded-lg hover:bg-[rgba(242,138,50,0.15)] transition" title="New Sourcing Brief">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div id="recent-jobs-list" class="space-y-1.5">
           <!-- Preset Brief: DevOps -->
-          <div id="brief-tab-devops" onclick="loadPresetBrief('devops')" class="p-2 rounded-md hover:bg-[#141418] cursor-pointer transition">
-            <div class="flex items-center gap-2">
-              <i data-lucide="terminal" class="w-3 h-3 text-[#71717A] shrink-0"></i>
-              <span class="font-medium text-xs text-[#D4D4D8] truncate">Lead DevOps Engineer</span>
+          <div id="brief-tab-devops" onclick="loadPresetBrief('devops')" class="p-2.5 rounded-xl hover:bg-[rgba(242,138,50,0.12)] border border-transparent hover:border-[rgba(242,138,50,0.28)] cursor-pointer transition">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+              <span class="font-medium text-xs text-[#F3E0CF] truncate">Lead DevOps Engineer</span>
             </div>
-            <p class="text-[10px] text-[#71717A] pl-5 mt-0.5 truncate">Eindhoven / Ams · 30 profiles</p>
+            <p class="text-[11px] text-[#C6B1A2]/80 pl-6 mt-0.5 truncate">Eindhoven / Ams · 30 profiles</p>
           </div>
 
           <!-- Preset Brief: Data Eng -->
-          <div id="brief-tab-data_eng" onclick="loadPresetBrief('data_eng')" class="p-2 rounded-md hover:bg-[#141418] cursor-pointer transition">
-            <div class="flex items-center gap-2">
-              <i data-lucide="database" class="w-3 h-3 text-[#71717A] shrink-0"></i>
-              <span class="font-medium text-xs text-[#D4D4D8] truncate">Senior Data Engineer</span>
+          <div id="brief-tab-data_eng" onclick="loadPresetBrief('data_eng')" class="p-2.5 rounded-xl hover:bg-[rgba(242,138,50,0.12)] border border-transparent hover:border-[rgba(242,138,50,0.28)] cursor-pointer transition">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+              <span class="font-medium text-xs text-[#F3E0CF] truncate">Senior Data Engineer</span>
             </div>
-            <p class="text-[10px] text-[#71717A] pl-5 mt-0.5 truncate">Amsterdam, NL · 28 profiles</p>
+            <p class="text-[11px] text-[#C6B1A2]/80 pl-6 mt-0.5 truncate">Amsterdam, NL · 28 profiles</p>
           </div>
 
           <!-- Preset Brief: Embedded -->
-          <div id="brief-tab-embedded" onclick="loadPresetBrief('embedded')" class="p-2 rounded-md hover:bg-[#141418] cursor-pointer transition">
-            <div class="flex items-center gap-2">
-              <i data-lucide="cpu" class="w-3 h-3 text-[#71717A] shrink-0"></i>
-              <span class="font-medium text-xs text-[#D4D4D8] truncate">Embedded C++</span>
+          <div id="brief-tab-embedded" onclick="loadPresetBrief('embedded')" class="p-2.5 rounded-xl hover:bg-[rgba(242,138,50,0.12)] border border-transparent hover:border-[rgba(242,138,50,0.28)] cursor-pointer transition">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+              <span class="font-medium text-xs text-[#F3E0CF] truncate">Embedded C++</span>
             </div>
-            <p class="text-[10px] text-[#71717A] pl-5 mt-0.5 truncate">Eindhoven, NL · 35 profiles</p>
+            <p class="text-[11px] text-[#C6B1A2]/80 pl-6 mt-0.5 truncate">Eindhoven, NL · 35 profiles</p>
           </div>
 
           <!-- Preset Brief: SAP HANA -->
-          <div id="brief-tab-sap" onclick="loadPresetBrief('sap')" class="p-2 rounded-md hover:bg-[#141418] cursor-pointer transition">
-            <div class="flex items-center gap-2">
-              <i data-lucide="crosshair" class="w-3 h-3 text-[#71717A] shrink-0"></i>
-              <span class="font-medium text-xs text-[#D4D4D8] truncate">SAP HANA Cloud</span>
+          <div id="brief-tab-sap" onclick="loadPresetBrief('sap')" class="p-2.5 rounded-xl hover:bg-[rgba(242,138,50,0.12)] border border-transparent hover:border-[rgba(242,138,50,0.28)] cursor-pointer transition">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+              <span class="font-medium text-xs text-[#F3E0CF] truncate">SAP HANA Cloud</span>
             </div>
-            <p class="text-[10px] text-[#71717A] pl-5 mt-0.5 truncate">Eindhoven, NL · 15 verified</p>
+            <p class="text-[11px] text-[#C6B1A2]/80 pl-6 mt-0.5 truncate">Eindhoven, NL · 15 verified</p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Minimal Engine Status Footer -->
-    <div class="p-3 border-t border-[#222226] bg-[#09090B]">
-      <div class="flex items-center justify-between text-[11px] text-[#A1A1AA]">
-        <span class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></span>
+    <!-- Search Engine Status Footer -->
+    <div class="p-4 border-t border-[rgba(255,190,140,0.12)]">
+      <div class="glass-pill rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+        <span class="flex items-center gap-2 text-[#F3E0CF]">
+          <span class="w-2 h-2 rounded-full bg-[#8ECF83] animate-pulse"></span>
           <span>Search Engine</span>
         </span>
-        <span class="font-mono text-[10px] text-[#10B981] font-semibold">ACTIVE</span>
+        <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[rgba(142,207,131,0.16)] border border-[rgba(142,207,131,0.35)] text-[#8ECF83] font-semibold">Active</span>
       </div>
     </div>
 
@@ -98,118 +128,147 @@
   <!-- ======================================================== -->
   <!-- MAIN WORKSPACE SHELL                                     -->
   <!-- ======================================================== -->
-  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-    
+  <div class="flex-1 flex flex-col min-w-0 lg:h-screen overflow-hidden relative z-10">
+
     <!-- Top Header Bar -->
-    <header class="h-12 border-b border-[#222226] bg-[#09090B] px-5 flex items-center justify-between shrink-0 z-20">
-      
-      <!-- Left: Toggle & Breadcrumb -->
-      <div class="flex items-center gap-3">
-        <button onclick="toggleSidebar()" class="text-[#71717A] hover:text-white p-1 rounded-md hover:bg-[#141418] transition" title="Toggle Sidebar">
-          <i data-lucide="panel-left" class="w-4 h-4"></i>
+    <header class="h-14 glass-topbar px-5 flex items-center justify-between shrink-0 z-20">
+
+      <!-- Left: Mobile Toggle & Breadcrumb -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar()" class="lg:hidden text-[#C6B1A2] hover:text-[#FFF6EE] p-1.5 rounded-lg hover:bg-[rgba(242,138,50,0.14)] transition" title="Toggle Navigation">
+          <i data-lucide="menu" class="w-4 h-4"></i>
         </button>
-        <div class="flex items-center gap-2 text-xs">
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#71717A]"></i>
-          <span id="header-job-title" class="font-semibold text-white tracking-tight">AI Talent Intelligence Workspace</span>
-          <span class="text-[#71717A]">·</span>
-          <span id="header-job-loc" class="text-[#A1A1AA] flex items-center gap-1.5">
-            <span class="text-xs">📍</span>
+        <div class="flex items-center gap-2.5 text-[13px] min-w-0">
+          <i data-lucide="home" class="w-3.5 h-3.5 text-[#C6B1A2] hidden sm:inline shrink-0"></i>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#C6B1A2]/60 hidden sm:inline shrink-0"></i>
+          <span id="header-job-title" class="font-semibold text-[#FFF6EE] tracking-tight truncate">AI Talent Intelligence Workspace</span>
+          <span class="text-[#C6B1A2]/50 hidden sm:inline">·</span>
+          <span id="header-job-loc" class="text-[#F3E0CF] hidden sm:flex items-center gap-1.5 shrink-0">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#F28A32]"></i>
             <span>Ready to Source</span>
           </span>
         </div>
       </div>
 
       <!-- Right: Action Buttons -->
-      <div class="flex items-center gap-2.5">
-        <button onclick="openLinkedInImportModal()" id="btn-import-linkedin" class="flex items-center gap-1.5 bg-[#0A66C2]/15 hover:bg-[#0A66C2]/30 text-[#38BDF8] border border-[#0A66C2]/35 text-xs font-semibold px-3 py-1.5 rounded-md transition shadow-sm" title="Evaluate real LinkedIn profiles at $0 cost">
-          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-          <span>Import LinkedIn</span>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="openLinkedInImportModal()" id="btn-import-linkedin" class="glass-pill flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full" title="Evaluate real LinkedIn profiles at $0 cost">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-[#F28A32]"></i>
+          <span class="hidden sm:inline">Import LinkedIn</span>
         </button>
-        <button onclick="exportCurrentCSV()" id="btn-export-csv" class="flex items-center gap-1.5 bg-[#141418] hover:bg-[#1C1C22] text-white border border-[#27272A] text-xs font-medium px-3 py-1.5 rounded-md transition shadow-sm">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-[#A1A1AA]"></i>
-          <span>Export CSV</span>
+        <button onclick="exportCurrentCSV()" id="btn-export-csv" class="glass-pill flex items-center gap-1.5 text-xs font-medium px-3.5 py-1.5 rounded-full">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-[#C6B1A2]"></i>
+          <span class="hidden sm:inline">Export CSV</span>
         </button>
+        <button onclick="showToast('Live talent intelligence active — all systems nominal.')" class="glass-pill w-8 h-8 rounded-full flex items-center justify-center relative" title="Notifications">
+          <i data-lucide="bell" class="w-3.5 h-3.5 text-[#F3E0CF]"></i>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#F28A32] absolute top-1.5 right-2"></span>
+        </button>
+        <div class="w-8 h-8 rounded-full avatar-amber flex items-center justify-center text-[11px] font-bold shrink-0" title="Recruiter Workspace">
+          RC
+        </div>
       </div>
 
     </header>
 
-    <!-- Main 2-Column Split-Pane Body -->
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#09090B]">
-      
-      <!-- ======================================================== -->
-      <!-- LEFT COLUMN: SOURCING BRIEF & JOB DESCRIPTION            -->
-      <!-- ======================================================== -->
-      <section class="w-full lg:w-[360px] xl:w-[380px] shrink-0 border-r border-[#222226] overflow-y-auto p-5 space-y-4 bg-[#09090B]">
-        
-        <!-- Header -->
-        <div class="space-y-0.5">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-[#71717A] font-mono block">SOURCING BRIEF</span>
-          <h2 class="text-base font-bold text-white tracking-tight">Job Requirements</h2>
-          <p class="text-xs text-[#71717A]">Paste requirements to discover geographically verified candidates.</p>
-        </div>
+    <!-- Main 2-Column Glass Workspace with Central Scenic Breathing Gap -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden p-4 sm:p-6 lg:gap-10 xl:gap-14">
 
-        <!-- Presets -->
-        <div class="space-y-1">
-          <span class="text-[10px] uppercase font-bold text-[#71717A] block">Quick Presets</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button onclick="loadPresetBrief('devops')" class="text-[11px] bg-[#141418] hover:bg-[#1C1C22] text-[#E4E4E7] hover:text-white border border-[#27272A] px-2 py-1 rounded transition font-medium">DevOps (Eindhoven/Ams)</button>
-            <button onclick="loadPresetBrief('data_eng')" class="text-[11px] bg-[#141418] hover:bg-[#1C1C22] text-[#E4E4E7] hover:text-white border border-[#27272A] px-2 py-1 rounded transition font-medium">Data Engineer (Amsterdam)</button>
-            <button onclick="loadPresetBrief('embedded')" class="text-[11px] bg-[#141418] hover:bg-[#1C1C22] text-[#E4E4E7] hover:text-white border border-[#27272A] px-2 py-1 rounded transition font-medium">Embedded C++</button>
-            <button onclick="loadPresetBrief('sap')" class="text-[11px] bg-[#141418] hover:bg-[#1C1C22] text-[#E4E4E7] hover:text-white border border-[#27272A] px-2 py-1 rounded transition font-medium">SAP HANA</button>
+      <!-- ======================================================== -->
+      <!-- CENTER PANEL: JOB REQUIREMENTS                           -->
+      <!-- ======================================================== -->
+      <section class="w-full lg:w-[410px] xl:w-[430px] shrink-0 glass-panel p-6 flex flex-col justify-between overflow-y-auto space-y-4 animate-fade-up">
+
+        <div class="space-y-4">
+          <!-- Header -->
+          <div class="space-y-1">
+            <span class="text-[11px] uppercase font-bold tracking-[0.14em] text-[#F28A32] block">SOURCING BRIEF</span>
+            <h2 class="text-[22px] font-bold text-[#FFF6EE] tracking-tight leading-snug">Job Requirements</h2>
+            <p class="text-[13px] text-[#C6B1A2] leading-relaxed">Paste requirements to discover geographically verified candidates.</p>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-[#F28A32]"></i>
+              <span class="text-xs font-semibold text-[#F3E0CF]">Quick Presets</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadPresetBrief('devops')" class="glass-pill text-[11.5px] px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3 h-3 text-[#F28A32]"></i>
+                <span>DevOps (Eindhoven/Ams)</span>
+              </button>
+              <button onclick="loadPresetBrief('data_eng')" class="glass-pill text-[11.5px] px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                <i data-lucide="database" class="w-3 h-3 text-[#F28A32]"></i>
+                <span>Data Engineer (Amsterdam)</span>
+              </button>
+              <button onclick="loadPresetBrief('embedded')" class="glass-pill text-[11.5px] px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                <i data-lucide="code-2" class="w-3 h-3 text-[#F28A32]"></i>
+                <span>Embedded C++</span>
+              </button>
+              <button onclick="loadPresetBrief('sap')" class="glass-pill text-[11.5px] px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                <i data-lucide="hexagon" class="w-3 h-3 text-[#F28A32]"></i>
+                <span>SAP HANA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- JD Textarea Editor Box (Empty by default) -->
+          <div class="glass-input p-3.5 space-y-2.5">
+            <textarea id="raw-jd-input" rows="11" oninput="updateCharCounter()" class="w-full bg-transparent border-0 text-[12.5px] text-[#FFF6EE] font-mono leading-relaxed focus:outline-none resize-none placeholder-[#C6B1A2]/60" placeholder="Describe the candidate you need, or paste a job brief...&#10;&#10;Example:&#10;Job Title: Lead DevOps Engineer&#10;Location: Eindhoven, Netherlands&#10;Experience: 5-8 years&#10;&#10;Mandatory Requirements:&#10;*Kubernetes&#10;*Terraform&#10;*Docker & CI/CD Pipelines&#10;*AWS or Azure Cloud"></textarea>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[rgba(255,190,140,0.12)]">
+              <span class="text-[11px] text-[#C6B1A2] font-mono flex items-center gap-1">
+                <span>Format: Structured Brief</span>
+                <i data-lucide="info" class="w-3 h-3 text-[#C6B1A2]/70"></i>
+              </span>
+              <span id="char-counter" class="text-[11px] text-[#C6B1A2] font-mono">0 / 5000</span>
+            </div>
           </div>
         </div>
 
-        <!-- JD Textarea Editor Box (Empty by default) -->
-        <div class="surface-card rounded-lg p-3 space-y-2 relative focus-within:border-[#F97316] transition">
-          <textarea id="raw-jd-input" rows="12" oninput="updateCharCounter()" class="w-full bg-transparent border-0 text-xs text-[#E4E4E7] font-mono leading-relaxed focus:outline-none resize-none placeholder-[#71717A]" placeholder="Describe the candidate you need, or paste a job brief...&#10;&#10;Example:&#10;Job Title: Lead DevOps Engineer&#10;Location: Eindhoven, Netherlands&#10;Experience: 5-8 years&#10;&#10;Mandatory Requirements:&#10;*Kubernetes&#10;*Terraform&#10;*Docker & CI/CD Pipelines&#10;*AWS or Azure Cloud&#10;*Prometheus & Monitoring"></textarea>
-
-          <div class="flex items-center justify-between pt-1 border-t border-[#1C1C22]">
-            <span class="text-[10px] text-[#71717A] font-mono">Format: Structured Brief</span>
-            <span id="char-counter" class="text-[10px] text-[#71717A] font-mono">0/5000</span>
-          </div>
-        </div>
-
-        <!-- Sourcing Action Buttons -->
-        <div class="space-y-2.5 pt-1">
-          <div class="flex items-center gap-2">
-            <button id="btn-start-sourcing" onclick="startSourcingPipeline()" class="flex-1 btn-primary-orange py-2.5 px-4 rounded-md text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-orange-500/20 transition">
-              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+        <!-- Sourcing Action Buttons & Advanced Rules -->
+        <div class="space-y-3 pt-1">
+          <div class="flex items-center gap-2.5">
+            <button id="btn-start-sourcing" onclick="startSourcingPipeline()" class="flex-1 btn-primary-orange py-3 px-5 rounded-xl text-[13px] font-bold flex items-center justify-center gap-2">
+              <i data-lucide="search" class="w-4 h-4"></i>
               <span>Find Candidates</span>
             </button>
-            <button onclick="clearJobDescription()" class="btn-secondary-dark px-3 py-2.5 rounded-md text-xs font-medium transition">
+            <button onclick="clearJobDescription()" class="btn-secondary-dark px-4 py-3 rounded-xl text-[13px] font-medium">
               Clear
             </button>
           </div>
-          
-          <div class="flex items-center justify-between">
-            <button onclick="toggleAdvancedOptions()" id="btn-toggle-advanced" class="text-xs text-[#A1A1AA] hover:text-white flex items-center gap-1.5 py-1 rounded transition">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#F97316]"></i>
+
+          <button onclick="toggleAdvancedOptions()" id="btn-toggle-advanced" class="w-full flex items-center justify-between text-xs text-[#F3E0CF] hover:text-[#FFF6EE] py-2 px-1 border-t border-[rgba(255,190,140,0.12)] transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#F28A32]"></i>
               <span>Advanced Search Rules</span>
-            </button>
-          </div>
-        </div>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#C6B1A2]"></i>
+          </button>
 
-        <!-- Advanced Options Panel (Collapsible) -->
-        <div id="advanced-options-panel" class="hidden surface-card p-3 rounded-lg space-y-3 border border-[#27272A] transition">
-          <div class="text-[11px] font-semibold text-white flex items-center justify-between">
-            <span>Hard Sourcing Constraints</span>
-            <span class="text-[10px] text-[#F97316] font-mono font-normal">Active Overrides</span>
-          </div>
-          
-          <div class="space-y-2 text-xs">
-            <div>
-              <label class="text-[10px] uppercase font-bold text-[#71717A] block mb-1">Target Job Title</label>
-              <input type="text" id="rule-role-title" placeholder="e.g. Lead DevOps Engineer" class="w-full bg-[#141418] border border-[#27272A] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#F97316]">
+          <!-- Advanced Options Panel (Collapsible) -->
+          <div id="advanced-options-panel" class="hidden glass-input p-3.5 space-y-3">
+            <div class="text-[11px] font-semibold text-[#FFF6EE] flex items-center justify-between">
+              <span>Hard Sourcing Constraints</span>
+              <span class="text-[10px] text-[#F28A32] font-mono font-normal">Active Overrides</span>
             </div>
 
-            <div>
-              <label class="text-[10px] uppercase font-bold text-[#71717A] block mb-1">Target Location (Strict Fence)</label>
-              <input type="text" id="rule-location" placeholder="e.g. Eindhoven, Netherlands" class="w-full bg-[#141418] border border-[#27272A] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#F97316]">
-            </div>
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <label class="text-[10px] uppercase font-bold text-[#C6B1A2] block mb-1">Target Job Title</label>
+                <input type="text" id="rule-role-title" placeholder="e.g. Lead DevOps Engineer" class="w-full bg-[rgba(24,11,8,0.7)] border border-[rgba(255,190,140,0.2)] rounded-lg px-2.5 py-1.5 text-xs text-[#FFF6EE] focus:outline-none focus:border-[#F28A32]">
+              </div>
 
-            <div>
-              <label class="text-[10px] uppercase font-bold text-[#71717A] block mb-1">Target Experience</label>
-              <input type="text" id="rule-experience" placeholder="e.g. 5-9 years" class="w-full bg-[#141418] border border-[#27272A] rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#F97316]">
+              <div>
+                <label class="text-[10px] uppercase font-bold text-[#C6B1A2] block mb-1">Target Location (Strict Fence)</label>
+                <input type="text" id="rule-location" placeholder="e.g. Eindhoven, Netherlands" class="w-full bg-[rgba(24,11,8,0.7)] border border-[rgba(255,190,140,0.2)] rounded-lg px-2.5 py-1.5 text-xs text-[#FFF6EE] focus:outline-none focus:border-[#F28A32]">
+              </div>
+
+              <div>
+                <label class="text-[10px] uppercase font-bold text-[#C6B1A2] block mb-1">Target Experience</label>
+                <input type="text" id="rule-experience" placeholder="e.g. 5-9 years" class="w-full bg-[rgba(24,11,8,0.7)] border border-[rgba(255,190,140,0.2)] rounded-lg px-2.5 py-1.5 text-xs text-[#FFF6EE] focus:outline-none focus:border-[#F28A32]">
+              </div>
             </div>
           </div>
         </div>
@@ -217,70 +276,87 @@
       </section>
 
       <!-- ======================================================== -->
-      <!-- RIGHT COLUMN: DISCOVERED CANDIDATES                      -->
+      <!-- RIGHT SECTION: DISCOVERED CANDIDATES                     -->
       <!-- ======================================================== -->
-      <section class="flex-1 overflow-y-auto p-5 md:p-6 space-y-3 bg-[#09090B]">
-        
-        <!-- Results Header Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-[#222226]">
+      <section class="flex-1 lg:overflow-y-auto space-y-4 mt-6 lg:mt-0 pr-0 lg:pr-1 animate-fade-up">
+
+        <!-- Header + KPI Summary Card -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-white tracking-tight">Discovered Candidates</h2>
-              <span class="bg-[#1C1C24] text-[#A1A1AA] text-[10px] font-mono px-2 py-0.5 rounded border border-[#2A2A34] font-semibold">Recruiter Lite Dossier</span>
-            </div>
-            <p id="results-count-text" class="text-xs text-[#71717A] mt-0.5">0 candidates · Ready to source</p>
+            <h2 class="text-[26px] sm:text-[28px] font-bold text-[#FFF6EE] tracking-tight leading-tight">Discovered Candidates</h2>
+            <p id="results-count-text" class="text-[13px] text-[#C6B1A2] mt-0.5">0 candidates · Ready to source</p>
           </div>
 
-          <div class="flex items-center gap-2">
-            <!-- Direct Live LinkedIn Search Hand-off Button -->
-            <button onclick="openLiveLinkedInSearch()" class="inline-flex items-center gap-1.5 bg-[#0A66C2]/15 hover:bg-[#0A66C2]/30 border border-[#0A66C2]/30 text-[#38BDF8] text-xs font-semibold px-2.5 py-1 rounded-md transition" title="Open pre-filtered live search on LinkedIn">
-              <span>in Live Search</span>
-              <i data-lucide="external-link" class="w-3 h-3"></i>
-            </button>
-
-            <!-- Location Filter -->
-            <select id="filter-geo" onchange="filterResults()" class="bg-[#141418] border border-[#27272A] rounded-md px-2.5 py-1 text-xs text-[#D4D4D8] focus:outline-none focus:border-[#F97316] cursor-pointer">
-              <option value="ALL">All Locations</option>
-              <option value="ELIGIBLE">✓ Geo Verified Only</option>
-              <option value="UNKNOWN">? Unresolved</option>
-              <option value="MISMATCH">✕ Mismatch</option>
-            </select>
-
-            <!-- Sort Filter -->
-            <select id="filter-sort" onchange="sortResults()" class="bg-[#141418] border border-[#27272A] rounded-md px-2.5 py-1 text-xs text-[#D4D4D8] focus:outline-none focus:border-[#F97316] cursor-pointer">
-              <option value="MATCH">Sort by Match (≥95%)</option>
-              <option value="EXPERIENCE">Sort by Experience</option>
-              <option value="SCORE_DESC">Highest Score</option>
-            </select>
+          <!-- KPI Glass Summary Widget -->
+          <div class="glass-panel px-5 py-3 flex items-center gap-5 self-start xl:self-auto shrink-0">
+            <div>
+              <div id="kpi-candidate-count" class="text-xl font-bold text-[#FFF6EE] leading-none">0</div>
+              <div class="text-[11px] text-[#C6B1A2] mt-1">Candidates</div>
+            </div>
+            <div class="w-px h-8 bg-[rgba(255,190,140,0.18)]"></div>
+            <div>
+              <div id="kpi-avg-match" class="text-xl font-bold text-[#FFF6EE] leading-none">—</div>
+              <div class="text-[11px] text-[#C6B1A2] mt-1">Avg. Match</div>
+            </div>
+            <div class="w-px h-8 bg-[rgba(255,190,140,0.18)]"></div>
+            <div class="flex items-end gap-1 h-7" aria-hidden="true">
+              <span class="w-1.5 h-3 rounded-t bg-[#C65B24]"></span>
+              <span class="w-1.5 h-4 rounded-t bg-[#F28A32]"></span>
+              <span class="w-1.5 h-6 rounded-t bg-[#F7C49D]"></span>
+              <span class="w-1.5 h-5 rounded-t bg-[#F28A32]"></span>
+              <span class="w-1.5 h-7 rounded-t bg-[#F28A32]"></span>
+            </div>
           </div>
         </div>
 
+        <!-- Filter & Action Pill Bar -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openLiveLinkedInSearch()" class="glass-pill inline-flex items-center gap-2 text-xs font-medium px-3.5 py-1.5 rounded-full" title="Open pre-filtered live search on LinkedIn">
+            <span class="w-2 h-2 rounded-full bg-[#8ECF83]"></span>
+            <span>In Live Search</span>
+            <i data-lucide="external-link" class="w-3 h-3 text-[#C6B1A2]"></i>
+          </button>
+
+          <select id="filter-geo" onchange="filterResults()" class="glass-pill rounded-full px-3.5 py-1.5 text-xs font-medium focus:outline-none focus:border-[#F28A32] cursor-pointer">
+            <option value="ALL" class="bg-[#24130F] text-[#FFF6EE]">All Locations</option>
+            <option value="ELIGIBLE" class="bg-[#24130F] text-[#FFF6EE]">✓ Geo Verified Only</option>
+            <option value="UNKNOWN" class="bg-[#24130F] text-[#FFF6EE]">? Unresolved</option>
+            <option value="MISMATCH" class="bg-[#24130F] text-[#FFF6EE]">✕ Mismatch</option>
+          </select>
+
+          <select id="filter-sort" onchange="sortResults()" class="glass-pill rounded-full px-3.5 py-1.5 text-xs font-medium focus:outline-none focus:border-[#F28A32] cursor-pointer">
+            <option value="MATCH" class="bg-[#24130F] text-[#FFF6EE]">Sort by Match (≥95%)</option>
+            <option value="EXPERIENCE" class="bg-[#24130F] text-[#FFF6EE]">Sort by Experience</option>
+            <option value="SCORE_DESC" class="bg-[#24130F] text-[#FFF6EE]">Highest Score</option>
+          </select>
+        </div>
+
         <!-- Sourcing Progress Indicator -->
-        <div id="sourcing-progress-card" class="hidden surface-card p-3 rounded-lg border border-[#F97316]/40">
+        <div id="sourcing-progress-card" class="hidden glass-card p-4 border-[rgba(242,138,50,0.45)]">
           <div class="flex items-center gap-3">
-            <div class="w-4 h-4 border-2 border-[#F97316] border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <div class="w-4 h-4 border-2 border-[#F28A32] border-t-transparent rounded-full animate-spin shrink-0"></div>
             <div class="flex-1 min-w-0">
-              <h4 class="text-xs font-bold text-white">Sourcing in progress...</h4>
-              <p id="sourcing-status-text" class="text-[11px] text-orange-400 font-mono truncate">Searching Google X-Ray & verified talent indexes...</p>
+              <h4 class="text-xs font-bold text-[#FFF6EE]">Sourcing in progress...</h4>
+              <p id="sourcing-status-text" class="text-[11px] text-[#F7C49D] font-mono truncate">Scanning live talent indexes & verifying residency...</p>
             </div>
           </div>
         </div>
 
         <!-- Candidate Cards Stack (Ready state by default) -->
-        <div id="candidates-grid" class="space-y-2.5">
-          <div class="surface-card p-12 rounded-xl text-center space-y-4 border border-[#22222A] bg-[#0C0C10] max-w-lg mx-auto my-12">
-            <div class="w-14 h-14 rounded-full bg-[#181822] text-[#F97316] flex items-center justify-center mx-auto border border-[#2E2E3C] shadow-inner">
-              <i data-lucide="search" class="w-6 h-6"></i>
+        <div id="candidates-grid" class="space-y-3.5 pb-6">
+          <div class="glass-panel p-10 rounded-[20px] text-center space-y-4 max-w-lg mx-auto my-10">
+            <div class="w-14 h-14 rounded-full avatar-amber flex items-center justify-center mx-auto">
+              <i data-lucide="search" class="w-6 h-6 text-[#FFF6EE]"></i>
             </div>
             <div class="space-y-1.5">
-              <h3 class="text-base font-bold text-white tracking-tight">Ready to Source Candidates</h3>
-              <p class="text-xs text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
-                Paste your job requirements in the editor on the left (or pick a preset brief) and click <strong class="text-white">Find Candidates</strong> to discover and evaluate verified talent.
+              <h3 class="text-lg font-bold text-[#FFF6EE] tracking-tight">Ready to Source Candidates</h3>
+              <p class="text-[13px] text-[#C6B1A2] max-w-md mx-auto leading-relaxed">
+                Paste your job requirements on the left (or pick a preset brief) and click <strong class="text-[#FFF6EE]">Find Candidates</strong> to discover and evaluate verified talent.
               </p>
             </div>
-            <div class="pt-2 flex items-center justify-center gap-2">
-              <button onclick="loadPresetBrief('devops')" class="text-xs bg-[#181820] hover:bg-[#22222A] text-zinc-300 hover:text-white border border-[#2E2E3A] px-3 py-1.5 rounded-md transition font-medium">Try DevOps Preset</button>
-              <button onclick="loadPresetBrief('data_eng')" class="text-xs bg-[#181820] hover:bg-[#22222A] text-zinc-300 hover:text-white border border-[#2E2E3A] px-3 py-1.5 rounded-md transition font-medium">Try Data Engineer</button>
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+              <button onclick="loadPresetBrief('devops')" class="glass-pill text-xs px-3.5 py-2 rounded-xl font-medium">Try DevOps Preset</button>
+              <button onclick="loadPresetBrief('data_eng')" class="glass-pill text-xs px-3.5 py-2 rounded-xl font-medium">Try Data Engineer</button>
             </div>
           </div>
         </div>
@@ -296,76 +372,74 @@
   <div id="drawer-backdrop" onclick="closeDrawer()" class="hidden fixed inset-0 drawer-backdrop z-50"></div>
   <aside id="candidate-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[480px] drawer-panel z-50 transform translate-x-full overflow-y-auto p-5 flex flex-col justify-between">
     <div class="space-y-4">
-      
+
       <!-- Drawer Header -->
-      <div class="flex items-start justify-between border-b border-[#222226] pb-3">
+      <div class="flex items-start justify-between border-b border-[rgba(255,190,140,0.16)] pb-3">
         <div class="flex items-center gap-3">
-          <div id="drawer-avatar" class="w-10 h-10 rounded-full bg-[#18181B] border border-[#27272A] flex items-center justify-center font-bold text-[#F97316] text-xs shrink-0">
+          <div id="drawer-avatar" class="w-10 h-10 rounded-full avatar-amber flex items-center justify-center font-bold text-xs shrink-0">
             CA
           </div>
           <div class="min-w-0">
-            <h3 id="drawer-name" class="font-bold text-sm text-white truncate">Candidate Name</h3>
-            <p id="drawer-headline" class="text-xs text-[#71717A] truncate">Candidate Headline</p>
+            <h3 id="drawer-name" class="font-bold text-sm text-[#FFF6EE] truncate">Candidate Name</h3>
+            <p id="drawer-headline" class="text-xs text-[#C6B1A2] truncate">Candidate Headline</p>
           </div>
         </div>
-        <button onclick="closeDrawer()" class="text-[#71717A] hover:text-white p-1 rounded-md hover:bg-[#141418] transition">
+        <button onclick="closeDrawer()" class="text-[#C6B1A2] hover:text-[#FFF6EE] p-1 rounded-lg hover:bg-[rgba(242,138,50,0.14)] transition">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Match Score & Geographic Status -->
-      <div class="grid grid-cols-2 gap-2">
-        <div class="surface-card p-3 rounded-lg border border-[#27272A] text-center">
-          <span class="text-[10px] text-[#71717A] uppercase font-bold block mb-1">ATS Semantic Score</span>
-          <span id="drawer-score-badge" class="text-base font-extrabold text-[#F97316] font-mono">95% Match</span>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="glass-input p-3 text-center">
+          <span class="text-[10px] text-[#C6B1A2] uppercase font-bold block mb-1">ATS Semantic Score</span>
+          <span id="drawer-score-badge" class="text-base font-extrabold text-[#F28A32] font-mono">95% Match</span>
         </div>
-        <div class="surface-card p-3 rounded-lg border border-[#27272A] text-center">
-          <span class="text-[10px] text-[#71717A] uppercase font-bold block mb-1">Geographic Gate</span>
-          <span id="drawer-geo-badge" class="badge-geo-verified text-xs font-bold px-2 py-0.5 rounded-full inline-block">ELIGIBLE</span>
+        <div class="glass-input p-3 text-center">
+          <span class="text-[10px] text-[#C6B1A2] uppercase font-bold block mb-1">Geographic Gate</span>
+          <span id="drawer-geo-badge" class="badge-geo-verified text-xs font-bold px-2.5 py-0.5 rounded-full inline-block">ELIGIBLE</span>
         </div>
       </div>
 
       <!-- Geographic Audit Trail -->
-      <div class="surface-card p-3 rounded-lg border border-[#27272A] space-y-1.5">
-        <span class="text-[10px] text-[#71717A] uppercase font-bold tracking-wider block">Physical Residency Audit</span>
-        <p id="drawer-geo-reason" class="text-xs text-[#E4E4E7] leading-relaxed">Verified physical residency confirmed within target commuting boundary.</p>
+      <div class="glass-input p-3 space-y-1.5">
+        <span class="text-[10px] text-[#C6B1A2] uppercase font-bold tracking-wider block">Physical Residency Audit</span>
+        <p id="drawer-geo-reason" class="text-xs text-[#F3E0CF] leading-relaxed">Verified physical residency confirmed within target commuting boundary.</p>
       </div>
 
       <!-- Component Score Breakdown -->
-      <div class="surface-card p-3 rounded-lg border border-[#27272A] space-y-2">
-        <span class="text-[10px] text-[#71717A] uppercase font-bold tracking-wider block">Evidence-Weighted Components</span>
+      <div class="glass-input p-3 space-y-2">
+        <span class="text-[10px] text-[#C6B1A2] uppercase font-bold tracking-wider block">Evidence-Weighted Components</span>
         <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="flex justify-between p-1.5 bg-[#0C0C0F] rounded border border-[#1C1C22]">
-            <span class="text-[#71717A]">Mandatory Skills:</span>
-            <span id="drawer-score-skills" class="font-mono text-white font-bold">95</span>
+          <div class="flex justify-between p-2 bg-[rgba(24,11,8,0.65)] rounded-lg border border-[rgba(255,190,140,0.12)]">
+            <span class="text-[#C6B1A2]">Mandatory Skills:</span>
+            <span id="drawer-score-skills" class="font-mono text-[#FFF6EE] font-bold">95</span>
           </div>
-          <div class="flex justify-between p-1.5 bg-[#0C0C0F] rounded border border-[#1C1C22]">
-            <span class="text-[#71717A]">Seniority:</span>
-            <span id="drawer-score-seniority" class="font-mono text-white font-bold">90</span>
+          <div class="flex justify-between p-2 bg-[rgba(24,11,8,0.65)] rounded-lg border border-[rgba(255,190,140,0.12)]">
+            <span class="text-[#C6B1A2]">Seniority:</span>
+            <span id="drawer-score-seniority" class="font-mono text-[#FFF6EE] font-bold">90</span>
           </div>
-          <div class="flex justify-between p-1.5 bg-[#0C0C0F] rounded border border-[#1C1C22]">
-            <span class="text-[#71717A]">Role Alignment:</span>
-            <span id="drawer-score-role" class="font-mono text-white font-bold">92</span>
+          <div class="flex justify-between p-2 bg-[rgba(24,11,8,0.65)] rounded-lg border border-[rgba(255,190,140,0.12)]">
+            <span class="text-[#C6B1A2]">Role Alignment:</span>
+            <span id="drawer-score-role" class="font-mono text-[#FFF6EE] font-bold">92</span>
           </div>
-          <div class="flex justify-between p-1.5 bg-[#0C0C0F] rounded border border-[#1C1C22]">
-            <span class="text-[#71717A]">Corroboration:</span>
-            <span id="drawer-score-evidence" class="font-mono text-white font-bold">95</span>
+          <div class="flex justify-between p-2 bg-[rgba(24,11,8,0.65)] rounded-lg border border-[rgba(255,190,140,0.12)]">
+            <span class="text-[#C6B1A2]">Corroboration:</span>
+            <span id="drawer-score-evidence" class="font-mono text-[#FFF6EE] font-bold">95</span>
           </div>
         </div>
       </div>
 
       <!-- Extracted Evidence Quotations -->
       <div class="space-y-1.5">
-        <span class="text-[10px] text-[#71717A] uppercase font-bold tracking-wider block">Quoted Evidence Citations</span>
-        <div id="drawer-quotations-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-          <!-- Populated dynamically -->
-        </div>
+        <span class="text-[10px] text-[#C6B1A2] uppercase font-bold tracking-wider block">Quoted Evidence Citations</span>
+        <div id="drawer-quotations-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
       </div>
 
       <!-- Pipeline Stage Management -->
       <div class="space-y-1.5">
-        <span class="text-[10px] text-[#71717A] uppercase font-bold tracking-wider block">Candidate Workflow Stage</span>
-        <select id="drawer-pipeline-stage" onchange="updateCandidateStage()" class="w-full bg-[#141418] border border-[#27272A] rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F97316]">
+        <span class="text-[10px] text-[#C6B1A2] uppercase font-bold tracking-wider block">Candidate Workflow Stage</span>
+        <select id="drawer-pipeline-stage" onchange="updateCandidateStage()" class="w-full bg-[rgba(24,11,8,0.8)] border border-[rgba(255,190,140,0.2)] rounded-xl px-3 py-2 text-xs text-[#FFF6EE] focus:outline-none focus:border-[#F28A32]">
           <option value="discovered">Discovered</option>
           <option value="contacted">Contacted</option>
           <option value="responded">Responded</option>
@@ -379,24 +453,24 @@
       <!-- Personalized Outreach Draft -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-[10px] text-[#71717A] uppercase font-bold tracking-wider">Generated InMail Outreach</span>
-          <button onclick="copyOutreachDraft()" class="text-[11px] text-[#F97316] hover:text-[#EA580C] font-semibold flex items-center gap-1">
+          <span class="text-[10px] text-[#C6B1A2] uppercase font-bold tracking-wider">Generated InMail Outreach</span>
+          <button onclick="copyOutreachDraft()" class="text-[11px] text-[#F28A32] hover:text-[#F7C49D] font-semibold flex items-center gap-1">
             <i data-lucide="copy" class="w-3 h-3"></i>
             <span>Copy</span>
           </button>
         </div>
-        <textarea id="drawer-outreach-text" rows="5" class="w-full bg-[#0C0C0F] border border-[#27272A] rounded-md p-2.5 text-xs text-[#E4E4E7] font-sans leading-relaxed focus:outline-none focus:border-[#F97316] resize-none"></textarea>
+        <textarea id="drawer-outreach-text" rows="5" class="w-full glass-input p-3 text-xs text-[#FFF6EE] font-sans leading-relaxed focus:outline-none resize-none"></textarea>
       </div>
 
     </div>
 
     <!-- Drawer Footer Actions -->
-    <div class="pt-4 border-t border-[#222226] flex items-center gap-2">
-      <a id="drawer-linkedin-link" href="#" target="_blank" class="flex-1 btn-primary-orange py-2 px-3 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+    <div class="pt-4 border-t border-[rgba(255,190,140,0.16)] flex items-center gap-2.5">
+      <a id="drawer-linkedin-link" href="#" target="_blank" class="flex-1 btn-primary-orange py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
         <span>View on LinkedIn</span>
         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
       </a>
-      <button onclick="closeDrawer()" class="btn-secondary-dark py-2 px-4 rounded-md text-xs font-semibold">
+      <button onclick="closeDrawer()" class="btn-secondary-dark py-2.5 px-4 rounded-xl text-xs font-semibold">
         Close
       </button>
     </div>
@@ -404,41 +478,41 @@
   </aside>
 
   <!-- LinkedIn $0 Importer & Bookmarklet Modal -->
-  <div id="linkedin-import-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="bg-[#0C0C10] border border-[#27272A] rounded-xl max-w-xl w-full p-6 space-y-5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#222226] pb-3">
+  <div id="linkedin-import-modal" class="hidden fixed inset-0 drawer-backdrop z-50 flex items-center justify-center p-4">
+    <div class="glass-panel max-w-xl w-full p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-[rgba(255,190,140,0.16)] pb-3">
         <div>
-          <h3 class="text-sm font-bold text-white">Import Real LinkedIn Profiles ($0 Free Forever)</h3>
-          <p class="text-[11px] text-[#A1A1AA] mt-0.5">Score real LinkedIn search results or profiles against your JD with AI — zero API keys needed.</p>
+          <h3 class="text-sm font-bold text-[#FFF6EE]">Import Real LinkedIn Profiles ($0 Free Forever)</h3>
+          <p class="text-[11px] text-[#C6B1A2] mt-0.5">Score real LinkedIn search results or profiles against your JD with AI — zero API keys needed.</p>
         </div>
-        <button onclick="closeLinkedInImportModal()" class="text-[#71717A] hover:text-white p-1">
+        <button onclick="closeLinkedInImportModal()" class="text-[#C6B1A2] hover:text-[#FFF6EE] p-1">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Option 1: 1-Click Browser Bookmarklet -->
-      <div class="p-3.5 rounded-lg bg-[#141418] border border-[#27272A] space-y-2">
+      <div class="glass-input p-3.5 space-y-2">
         <div class="flex items-center justify-between gap-3">
-          <span class="text-xs font-semibold text-white">Option 1: 1-Click LinkedIn Bookmarklet</span>
-          <a id="copilot-bookmarklet" href="#" onclick="event.preventDefault(); alert('Drag this button to your browser Bookmarks Bar, then click it while viewing LinkedIn search results!');" class="inline-flex items-center gap-1.5 bg-[#F97316] hover:bg-[#EA580C] text-black text-[11px] font-bold px-3 py-1 rounded cursor-grab">
+          <span class="text-xs font-semibold text-[#FFF6EE]">Option 1: 1-Click LinkedIn Bookmarklet</span>
+          <a id="copilot-bookmarklet" href="#" onclick="event.preventDefault(); alert('Drag this button to your browser Bookmarks Bar, then click it while viewing LinkedIn search results!');" class="btn-primary-orange inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-grab">
             <i data-lucide="bookmark" class="w-3 h-3"></i>
             <span>Send to Copilot</span>
           </a>
         </div>
-        <p class="text-[11px] text-[#A1A1AA] leading-relaxed">
-          Drag <strong class="text-white">Send to Copilot</strong> to your Bookmarks Bar. Open any LinkedIn People Search page, click it, and all visible candidates are automatically scored here.
+        <p class="text-[11px] text-[#C6B1A2] leading-relaxed">
+          Drag <strong class="text-[#FFF6EE]">Send to Copilot</strong> to your Bookmarks Bar. Open any LinkedIn People Search page, click it, and all visible candidates are automatically scored here.
         </p>
       </div>
 
       <!-- Option 2: Paste LinkedIn Text -->
       <div class="space-y-2">
-        <label class="text-xs font-semibold text-white block">Option 2: Paste LinkedIn Search Results or Profile Text</label>
-        <textarea id="linkedin-import-text" rows="7" class="w-full bg-[#09090B] border border-[#27272A] rounded-lg p-3 text-xs text-[#E4E4E7] font-mono focus:outline-none focus:border-[#F97316] resize-none placeholder-[#71717A]" placeholder="Paste copied LinkedIn search results or profile text here (include profile URLs if available)..."></textarea>
+        <label class="text-xs font-semibold text-[#FFF6EE] block">Option 2: Paste LinkedIn Search Results or Profile Text</label>
+        <textarea id="linkedin-import-text" rows="7" class="w-full glass-input p-3 text-xs text-[#FFF6EE] font-mono focus:outline-none resize-none placeholder-[#C6B1A2]/60" placeholder="Paste copied LinkedIn search results or profile text here (include profile URLs if available)..."></textarea>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-1">
-        <button onclick="closeLinkedInImportModal()" class="btn-secondary-dark py-2 px-4 rounded-md text-xs font-semibold">Cancel</button>
-        <button onclick="submitLinkedInImport()" id="btn-submit-import" class="btn-primary-orange py-2 px-4 rounded-md text-xs font-bold flex items-center gap-1.5">
+        <button onclick="closeLinkedInImportModal()" class="btn-secondary-dark py-2 px-4 rounded-xl text-xs font-semibold">Cancel</button>
+        <button onclick="submitLinkedInImport()" id="btn-submit-import" class="btn-primary-orange py-2 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
           <span>Evaluate Real Profiles</span>
         </button>
@@ -446,7 +520,7 @@
     </div>
   </div>
 
-  <!-- Client JavaScript with Cache Buster v5.3.0 -->
-  <script src="/static/app.js?v=5.3.0"></script>
+  <!-- Client JavaScript with Cache Buster v6.0.0 -->
+  <script src="/static/app.js?v=6.0.0"></script>
 </body>
 </html>

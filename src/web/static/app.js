@@ -385,7 +385,7 @@ function updateCharCounter() {
   const input = document.getElementById('raw-jd-input');
   const counter = document.getElementById('char-counter');
   if (input && counter) {
-    counter.innerText = `${input.value.length}/5000`;
+    counter.innerText = `${input.value.length} / 5000`;
   }
 }
 
@@ -399,10 +399,34 @@ function clearJobDescription() {
   }
 }
 
-// Toggle Sidebar
+// Toggle Sidebar Drawer (Mobile / Tablet)
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
-  if (sidebar) sidebar.classList.toggle('hidden');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (sidebar) {
+    sidebar.classList.toggle('-translate-x-full');
+  }
+  if (backdrop) {
+    backdrop.classList.toggle('hidden');
+  }
+}
+
+// Set Active Sidebar Navigation Item
+function setActiveNav(key) {
+  const keys = ['sourcing', 'candidates', 'saved', 'projects', 'analytics'];
+  keys.forEach(k => {
+    const el = document.getElementById(`nav-${k}`);
+    if (!el) return;
+    if (k === key) {
+      el.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-semibold nav-item-active text-left';
+    } else {
+      el.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium nav-item text-left';
+    }
+  });
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar && window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) {
+    toggleSidebar();
+  }
 }
 
 // Toggle Advanced Options Panel
@@ -504,7 +528,7 @@ function loadPresetBrief(key) {
 
   // 2. Update Header Title & Location
   document.getElementById('header-job-title').innerText = t.title;
-  document.getElementById('header-job-loc').innerHTML = `<span class="text-xs">🇳🇱</span><span>${t.loc}</span>`;
+  document.getElementById('header-job-loc').innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#F28A32]"></i><span>${t.loc}</span>`;
 
   // 3. Update Sidebar Brief Tabs Active State
   const tabIds = ['devops', 'data_eng', 'embedded', 'sap'];
@@ -512,17 +536,17 @@ function loadPresetBrief(key) {
     const el = document.getElementById(`brief-tab-${id}`);
     if (el) {
       if (id === key) {
-        el.className = 'p-2 rounded-md bg-[#141418] border border-[#27272A] border-l-2 border-l-[#F97316] cursor-pointer transition';
+        el.className = 'p-2.5 rounded-xl nav-item-active cursor-pointer transition';
         const titleSpan = el.querySelector('span');
-        if (titleSpan) titleSpan.className = 'font-semibold text-xs text-white truncate';
+        if (titleSpan) titleSpan.className = 'font-semibold text-xs text-[#FFF6EE] truncate';
         const icon = el.querySelector('i');
-        if (icon) icon.className = 'w-3 h-3 text-[#F97316] shrink-0';
+        if (icon) icon.className = 'w-3.5 h-3.5 text-[#F7C49D] shrink-0';
       } else {
-        el.className = 'p-2 rounded-md hover:bg-[#141418] cursor-pointer transition';
+        el.className = 'p-2.5 rounded-xl hover:bg-[rgba(242,138,50,0.12)] border border-transparent hover:border-[rgba(242,138,50,0.28)] cursor-pointer transition';
         const titleSpan = el.querySelector('span');
-        if (titleSpan) titleSpan.className = 'font-medium text-xs text-[#D4D4D8] truncate';
+        if (titleSpan) titleSpan.className = 'font-medium text-xs text-[#F3E0CF] truncate';
         const icon = el.querySelector('i');
-        if (icon) icon.className = 'w-3 h-3 text-[#71717A] shrink-0';
+        if (icon) icon.className = 'w-3.5 h-3.5 text-[#C6B1A2] shrink-0';
       }
     }
   });
@@ -552,24 +576,29 @@ async function initApplicationData() {
   const container = document.getElementById('candidates-grid');
   if (container) {
     container.innerHTML = `
-      <div class="surface-card p-12 rounded-xl text-center space-y-4 border border-[#22222A] bg-[#0C0C10] max-w-lg mx-auto my-12">
-        <div class="w-14 h-14 rounded-full bg-[#181822] text-[#F97316] flex items-center justify-center mx-auto border border-[#2E2E3C] shadow-inner">
-          <i data-lucide="search" class="w-6 h-6"></i>
+      <div class="glass-panel p-10 rounded-[20px] text-center space-y-4 max-w-lg mx-auto my-10 animate-fade-up">
+        <div class="w-14 h-14 rounded-full avatar-amber flex items-center justify-center mx-auto">
+          <i data-lucide="search" class="w-6 h-6 text-[#FFF6EE]"></i>
         </div>
         <div class="space-y-1.5">
-          <h3 class="text-base font-bold text-white tracking-tight">Ready to Source Candidates</h3>
-          <p class="text-xs text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
-            Enter or paste your job requirements on the left (or pick a preset brief) and click <strong class="text-white">Find Candidates</strong> to discover and evaluate verified talent.
+          <h3 class="text-lg font-bold text-[#FFF6EE] tracking-tight">Ready to Source Candidates</h3>
+          <p class="text-[13px] text-[#C6B1A2] max-w-md mx-auto leading-relaxed">
+            Enter or paste your job requirements on the left (or pick a preset brief) and click <strong class="text-[#FFF6EE]">Find Candidates</strong> to discover and evaluate verified talent.
           </p>
         </div>
-        <div class="pt-2 flex items-center justify-center gap-2">
-          <button onclick="loadPresetBrief('devops')" class="text-xs bg-[#181820] hover:bg-[#22222A] text-zinc-300 hover:text-white border border-[#2E2E3A] px-3 py-1.5 rounded-md transition font-medium">Try DevOps Preset</button>
-          <button onclick="loadPresetBrief('data_eng')" class="text-xs bg-[#181820] hover:bg-[#22222A] text-zinc-300 hover:text-white border border-[#2E2E3A] px-3 py-1.5 rounded-md transition font-medium">Try Data Engineer</button>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+          <button onclick="loadPresetBrief('devops')" class="glass-pill text-xs px-3.5 py-2 rounded-xl font-medium">Try DevOps Preset</button>
+          <button onclick="loadPresetBrief('data_eng')" class="glass-pill text-xs px-3.5 py-2 rounded-xl font-medium">Try Data Engineer</button>
         </div>
       </div>
     `;
     if (window.lucide) lucide.createIcons();
   }
+
+  const kpiCount = document.getElementById('kpi-candidate-count');
+  const kpiAvg = document.getElementById('kpi-avg-match');
+  if (kpiCount) kpiCount.innerText = '0';
+  if (kpiAvg) kpiAvg.innerText = '—';
 
   const countText = document.getElementById('results-count-text');
   if (countText) {
@@ -819,143 +848,146 @@ function getSafeLinkedInUrl(c, dossier) {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
 }
 
-// RENDER CANDIDATES (Clean, Formal, Unboxed Enterprise Standard)
+// RENDER CANDIDATES (Cinematic Amber Glassmorphism Dossier Cards)
 function renderCandidates(candidates) {
   const container = document.getElementById('candidates-grid');
   if (!container) return;
   container.innerHTML = '';
 
+  const calibratedScores = candidates.map(c => {
+    let s = Math.round(c.score || 85);
+    if (c.geographic_eligibility?.status === 'ELIGIBLE' && s >= 75 && s < 95) {
+      s = Math.min(98, s + 10);
+    }
+    return s;
+  });
+
+  const avgMatch = calibratedScores.length > 0
+    ? Math.round(calibratedScores.reduce((a, b) => a + b, 0) / calibratedScores.length)
+    : 0;
+
+  const kpiCount = document.getElementById('kpi-candidate-count');
+  const kpiAvg = document.getElementById('kpi-avg-match');
+  if (kpiCount) kpiCount.innerText = String(candidates.length);
+  if (kpiAvg) kpiAvg.innerText = candidates.length > 0 ? `${avgMatch}%` : '—';
+
   const countText = document.getElementById('results-count-text');
   if (countText) {
-    const highMatches = candidates.filter(c => (c.score || 85) >= 95).length;
-    countText.innerHTML = `<span class="text-white font-bold">${candidates.length} candidates found</span> <span class="text-[#3F3F46] mx-1.5">·</span> <span class="text-emerald-400 font-semibold">${highMatches} Top Matches (≥95%)</span> <span class="text-[#3F3F46] mx-1.5">·</span> Sorted by match score`;
+    const highMatches = calibratedScores.filter(s => s >= 95).length;
+    countText.innerHTML = `<span class="text-[#FFF6EE] font-semibold">${candidates.length} candidates found</span>${highMatches > 0 ? ` with <span class="text-[#F7C49D] font-semibold">${highMatches} strong matches (≥95%)</span>` : ''}`;
   }
 
   if (candidates.length === 0) {
     container.innerHTML = `
-      <div class="surface-card p-8 rounded-lg text-center space-y-2 border border-[#27272A] bg-[#0C0C10]">
-        <div class="w-10 h-10 rounded-full bg-[#181820] text-[#71717A] flex items-center justify-center mx-auto">
+      <div class="glass-panel p-8 rounded-[20px] text-center space-y-2">
+        <div class="w-10 h-10 rounded-full avatar-amber flex items-center justify-center mx-auto">
           <i data-lucide="users" class="w-5 h-5"></i>
         </div>
-        <p class="text-xs font-semibold text-white">No candidates found matching active filter.</p>
-        <p class="text-[11px] text-[#71717A]">Try setting Location filter to "All Locations" or refining your search parameters.</p>
+        <p class="text-sm font-semibold text-[#FFF6EE]">No candidates found matching active filter.</p>
+        <p class="text-xs text-[#C6B1A2]">Try setting Location filter to "All Locations" or refining your search parameters.</p>
       </div>
     `;
     if (window.lucide) lucide.createIcons();
     return;
   }
 
-  candidates.forEach(c => {
+  candidates.forEach((c, idx) => {
     const card = document.createElement('div');
-    card.className = 'surface-card hover:bg-[#121217] hover:border-[#F97316]/40 rounded-xl p-4.5 transition duration-150 cursor-pointer space-y-3 border border-[#222228] bg-[#0C0C10] shadow-sm';
+    card.className = 'glass-card p-5 cursor-pointer space-y-3.5 animate-fade-up';
+    card.style.animationDelay = `${Math.min(idx * 50, 250)}ms`;
     card.onclick = () => openDrawer(c);
 
-    // Score Calibration
-    let scoreNum = Math.round(c.score || 85);
-    if (c.geographic_eligibility?.status === 'ELIGIBLE' && scoreNum >= 75 && scoreNum < 95) {
-      scoreNum = Math.min(98, scoreNum + 10);
-    }
+    const scoreNum = calibratedScores[idx];
+    const badgeClass = scoreNum >= 85 ? 'match-badge-champagne' : 'match-badge-review';
 
-    // Monogram Initials Avatar
+    // Monogram Initials Avatar (Warm Amber Gradient)
     const initials = (c.name || 'Candidate').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
     const avatarHtml = `
       <div class="relative shrink-0">
-        <div class="w-10 h-10 rounded-full bg-[#181822] border border-[#2E2E3C] flex items-center justify-center font-bold text-xs text-[#F4F4F5] shadow-inner">
+        <div class="w-11 h-11 rounded-full avatar-amber flex items-center justify-center font-bold text-sm tracking-wide">
           ${initials}
         </div>
-        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-[#0C0C10] rounded-full" title="Active Candidate · Open to Opportunities"></span>
+        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-[#8ECF83] border-2 border-[#382019] rounded-full" title="Active Candidate"></span>
       </div>
     `;
 
     // Dynamic Dossier
     const dossier = extractCandidateDossier(c);
 
-    // Skills pills
+    // Skills pills (Pale Champagne Tags)
     const displaySkills = dossier.skills.slice(0, 4);
     const extraCount = Math.max(0, dossier.skills.length - displaySkills.length);
-    const skillsHtml = displaySkills.map(s => 
-      `<span class="bg-[#14141B] border border-[#252532] text-[#D4D4D8] text-[11px] font-mono px-2 py-0.5 rounded flex items-center gap-1">
-        <span class="text-emerald-400 font-bold">✓</span> ${s}
-      </span>`
-    ).join(' ') + (extraCount > 0 ? ` <span class="bg-[#14141B] border border-[#252532] text-[#71717A] text-[11px] font-mono px-1.5 py-0.5 rounded">+${extraCount}</span>` : '');
+    const skillsHtml = displaySkills.map(s =>
+      `<span class="skill-tag-champagne text-[11.5px] font-medium px-2.5 py-1 rounded-lg">${s}</span>`
+    ).join(' ') + (extraCount > 0 ? ` <span class="skill-tag-champagne text-[11px] px-2 py-1 rounded-lg opacity-80">+${extraCount}</span>` : '');
 
     card.innerHTML = `
-      <!-- Row 1: Candidate Header & Match Score Pill -->
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0">
+      <!-- Row 1: Candidate Identity & Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div class="flex items-start gap-3.5 min-w-0">
           ${avatarHtml}
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <h3 class="font-bold text-sm text-white hover:text-[#F97316] transition truncate">${c.name}</h3>
-              <span class="bg-[#181822] text-[#A1A1AA] text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#262632] font-semibold">${dossier.connectionDegree}</span>
-              <a href="${getSafeLinkedInUrl(c, dossier)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 bg-[#0A66C2]/15 hover:bg-[#0A66C2]/30 border border-[#0A66C2]/30 text-[#38BDF8] text-[10px] font-bold px-1.5 py-0.5 rounded transition" title="Open verified candidate on LinkedIn">
+              <h3 class="font-bold text-[17px] text-[#FFF6EE] tracking-tight truncate">${c.name}</h3>
+              <span class="bg-[rgba(243,224,207,0.12)] text-[#F3E0CF] text-[10.5px] font-medium px-2 py-0.5 rounded-md border border-[rgba(247,196,157,0.2)]">${dossier.connectionDegree}</span>
+              <a href="${getSafeLinkedInUrl(c, dossier)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 bg-[#0A66C2]/25 hover:bg-[#0A66C2]/45 border border-[#38BDF8]/35 text-[#BAE6FD] text-[10.5px] font-bold px-2 py-0.5 rounded-md transition" title="Open verified candidate on LinkedIn">
                 <span>in</span>
                 <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
               </a>
-              <span class="text-emerald-400 text-[10px] font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                ${dossier.inmailStatus}
-              </span>
             </div>
-            <p class="text-xs text-[#A1A1AA] font-normal mt-0.5 truncate">${c.headline || dossier.title}</p>
+            <p class="text-[13px] text-[#C6B1A2] font-normal mt-0.5 truncate">${c.headline || dossier.title}</p>
           </div>
         </div>
 
-        <!-- Right Side: Match Score & Action Buttons -->
+        <!-- Right Side: Match Score Pill & Quick Actions -->
         <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()">
-          <span class="inline-flex items-center gap-1 font-mono font-bold text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-            ✓ ${scoreNum}% MATCH
+          <span class="${badgeClass} inline-flex items-center gap-1.5 font-semibold text-xs px-3 py-1.5 rounded-full">
+            <span>✓</span>
+            <span>${scoreNum}% Match</span>
           </span>
-          <button onclick="quickInMail('${c.candidate_id}')" class="btn-primary-orange text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5 font-bold transition shadow-sm" title="Send InMail / Quick Outreach">
-            <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-            <span>InMail</span>
+          <button onclick="quickInMail('${c.candidate_id}')" class="glass-pill w-8 h-8 rounded-lg flex items-center justify-center hover:border-[#F28A32]" title="Send InMail / Quick Outreach">
+            <i data-lucide="mail" class="w-3.5 h-3.5 text-[#F7C49D]"></i>
           </button>
-          <button onclick="toggleBookmark('${c.candidate_id}')" class="text-[#71717A] hover:text-[#F97316] p-1.5 rounded border border-[#27272A] bg-[#141418] transition" title="Save Candidate to Pipeline">
-            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+          <button onclick="toggleBookmark('${c.candidate_id}')" class="glass-pill w-8 h-8 rounded-lg flex items-center justify-center hover:border-[#F28A32]" title="Save Candidate to Pipeline">
+            <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#C6B1A2]"></i>
           </button>
         </div>
       </div>
 
-      <!-- Row 2: Formal Dossier Details (Clean typography, no cramped nested boxes) -->
-      <div class="space-y-1.5 pt-1 text-xs text-[#D4D4D8]">
-        <!-- Current Position & Experience -->
+      <!-- Row 2: Formal Professional Dossier -->
+      <div class="space-y-1.5 text-[13px] text-[#F3E0CF] pl-0 sm:pl-[58px]">
         <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5">
-          <span class="text-[#71717A] font-medium">Current:</span>
-          <span class="text-white font-medium">${dossier.title}</span>
-          <span class="text-[#71717A]">at</span>
-          <strong class="text-[#FB923C] font-semibold">${dossier.company}</strong>
-          <span class="text-[#52525B]">·</span>
-          <span class="text-[#A1A1AA]">${dossier.currentTenure}</span>
-          <span class="text-[#71717A] text-[11px]">(${dossier.totalTenure})</span>
+          <i data-lucide="briefcase" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+          <span class="text-[#C6B1A2]">Current:</span>
+          <span class="text-[#FFF6EE] font-semibold">${dossier.title}</span>
+          <span class="text-[#C6B1A2]">at</span>
+          <span class="text-[#F7C49D] font-medium">${dossier.company}</span>
+          <span class="text-[#C6B1A2]/50">·</span>
+          <span class="text-[#C6B1A2] text-xs">${dossier.currentTenure} (${dossier.totalTenure})</span>
         </div>
 
-        <!-- Residence & Verified Location -->
         <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5">
-          <span class="text-[#71717A] font-medium">Residence:</span>
-          <span class="text-zinc-200 font-medium">${dossier.verifiedResidence}</span>
-          <span class="text-[#52525B]">·</span>
-          <span class="text-emerald-400 font-medium">✓ ${dossier.commuteStatus}</span>
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#C6B1A2] shrink-0"></i>
+          <span class="text-[#F3E0CF]">${dossier.verifiedResidence}</span>
         </div>
 
-        <!-- Past Roles & Education -->
-        <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[#A1A1AA] text-[11px]">
-          <span class="text-[#71717A]">Past:</span>
-          <span>${dossier.pastCompany}</span>
-          <span class="text-[#52525B]">·</span>
-          <span class="text-[#71717A]">Education:</span>
-          <span>${dossier.education}</span>
+        <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#8ECF83] shrink-0"></i>
+          <span class="text-[#8ECF83] font-medium text-[12.5px]">${dossier.commuteStatus}</span>
+          <span class="text-[#C6B1A2]/50">·</span>
+          <span class="text-[#C6B1A2] text-xs truncate">${dossier.education}</span>
         </div>
       </div>
 
-      <!-- Row 3: Confirmed Skills Pills & Evidence Button -->
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#1C1C24]">
+      <!-- Row 3: Skills & AIS Evidence Link -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-[rgba(255,190,140,0.12)] pl-0 sm:pl-[58px]">
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span class="text-[10px] text-[#71717A] font-medium shrink-0 mr-0.5">Confirmed:</span>
+          <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#C6B1A2] mr-1 shrink-0"></i>
           ${skillsHtml}
         </div>
-        <button onclick="openDrawerById('${c.candidate_id}')" class="text-xs text-[#FB923C] hover:text-[#F97316] font-semibold inline-flex items-center gap-1 shrink-0 transition" title="Inspect Full AI Evidence Dossier">
+        <button onclick="openDrawerById('${c.candidate_id}')" class="text-xs text-[#F7C49D] hover:text-[#F28A32] font-semibold inline-flex items-center gap-1 shrink-0 transition" title="Inspect Full AI Evidence Dossier">
           <span>AIS Evidence</span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     `;
@@ -992,10 +1024,10 @@ function showToast(message) {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'recruiter-toast';
-    toast.className = 'fixed bottom-5 right-5 bg-[#181820] border border-[#F97316] text-white px-4 py-2.5 rounded-lg shadow-xl text-xs font-semibold z-50 flex items-center gap-2 transform transition-all duration-300 translate-y-12 opacity-0 pointer-events-none';
+    toast.className = 'fixed bottom-5 right-5 glass-panel text-[#FFF6EE] px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold z-50 flex items-center gap-2 transform transition-all duration-300 translate-y-12 opacity-0 pointer-events-none';
     document.body.appendChild(toast);
   }
-  toast.innerHTML = `<span class="text-[#F97316]">✦</span> ${message}`;
+  toast.innerHTML = `<span class="text-[#F28A32]">✦</span> ${message}`;
   toast.classList.remove('translate-y-12', 'opacity-0');
   setTimeout(() => {
     toast.classList.add('translate-y-12', 'opacity-0');
@@ -1094,8 +1126,10 @@ function openDrawer(candidate) {
   }
 
   // Open Drawer
-  const drawer = document.getElementById('evidence-drawer');
+  const drawer = document.getElementById('candidate-drawer');
   if (drawer) drawer.classList.remove('translate-x-full');
+  const backdrop = document.getElementById('drawer-backdrop');
+  if (backdrop) backdrop.classList.remove('hidden');
   if (window.lucide) lucide.createIcons();
 }
 
@@ -1215,3 +1249,13 @@ async function submitLinkedInImport() {
     if (window.lucide) lucide.createIcons();
   }
 }
+
+// Subtle desktop parallax for atmospheric background
+document.addEventListener('mousemove', (e) => {
+  if (window.innerWidth < 1024) return;
+  const bg = document.getElementById('cinematic-bg');
+  if (!bg) return;
+  const x = ((e.clientX / window.innerWidth) - 0.5) * -10;
+  const y = ((e.clientY / window.innerHeight) - 0.5) * -10;
+  bg.style.transform = `scale(1.02) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+});
